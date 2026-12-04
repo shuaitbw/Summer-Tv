@@ -57,6 +57,8 @@ import com.github.tvbox.osc.util.VideoParseRuler;
 import com.orhanobut.hawk.Hawk;
 import com.owen.tvrecyclerview.widget.TvRecyclerView;
 import com.owen.tvrecyclerview.widget.V7LinearLayoutManager;
+import com.github.tvbox.osc.bean.VodInfo;
+import com.github.tvbox.osc.ui.adapter.SeriesAdapter;
 
 import org.greenrobot.eventbus.EventBus;
 import org.jetbrains.annotations.NotNull;
@@ -323,6 +325,12 @@ public class VodController extends BaseController {
     LinearLayout mParseRoot;
     TvRecyclerView mGridView;
 
+    // 播放器内选集面板
+    LinearLayout mEpisodeRoot;
+    TvRecyclerView mGridViewEpisode;
+    LinearLayout mEpisodeBtn;
+    SeriesAdapter episodeAdapter;
+
     // takagen99 : To get system time
     private final Runnable mTimeRunnable = new Runnable() {
         @Override
@@ -430,6 +438,33 @@ public class VodController extends BaseController {
         // parse container
         mParseRoot = findViewById(R.id.parse_root);
         mGridView = findViewById(R.id.mGridView);
+
+        // episode container（播放器内选集）
+        mEpisodeRoot = findViewById(R.id.episode_root);
+        mGridViewEpisode = findViewById(R.id.mGridViewEpisode);
+        mEpisodeBtn = findViewById(R.id.play_episode);
+        if (mGridViewEpisode != null) {
+            mGridViewEpisode.setLayoutManager(new V7LinearLayoutManager(getContext(), 0, false));
+            episodeAdapter = new SeriesAdapter(R.layout.item_series_player);
+            episodeAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
+                @Override
+                public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
+                    if (listener != null) {
+                        listener.changeEpisode(position);
+                    }
+                    hideBottom();
+                }
+            });
+            mGridViewEpisode.setAdapter(episodeAdapter);
+        }
+        if (mEpisodeBtn != null) {
+            mEpisodeBtn.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    toggleEpisodePanel();
+                }
+            });
+        }
 
         // initialize view
         mTopRoot.setVisibility(INVISIBLE);
@@ -1060,6 +1095,46 @@ public class VodController extends BaseController {
         mParseRoot.setVisibility(userJxList ? VISIBLE : GONE);
     }
 
+    /** 播放器内选集面板：从 listener 拉取当前线路分集并高亮正在播放的一集 */
+    private void refreshEpisodePanel() {
+        if (episodeAdapter == null || listener == null) {
+            return;
+        }
+        java.util.List<VodInfo.VodSeries> series = listener.getEpisodeSeries();
+        int currentIndex = listener.getCurrentEpisodeIndex();
+        if (series == null) {
+            series = new java.util.ArrayList<>();
+        } else {
+            series = new java.util.ArrayList<>(series);
+        }
+        for (int i = 0; i < series.size(); i++) {
+            VodInfo.VodSeries item = series.get(i);
+            if (item != null) {
+                item.selected = (i == currentIndex);
+            }
+        }
+        episodeAdapter.setNewData(series);
+        if (mGridViewEpisode != null && currentIndex >= 0 && currentIndex < series.size()) {
+            mGridViewEpisode.scrollToPosition(currentIndex);
+        }
+    }
+
+    /** 切换选集面板显隐；显示时刷新数据，并收起线路面板避免重叠 */
+    void toggleEpisodePanel() {
+        if (mEpisodeRoot == null) {
+            return;
+        }
+        if (mEpisodeRoot.getVisibility() == VISIBLE) {
+            mEpisodeRoot.setVisibility(GONE);
+            return;
+        }
+        refreshEpisodePanel();
+        if (mParseRoot != null) {
+            mParseRoot.setVisibility(GONE);
+        }
+        mEpisodeRoot.setVisibility(VISIBLE);
+    }
+
     private JSONObject mPlayerConfig = null;
 
     private boolean mxPlayerExist = false;
@@ -1111,6 +1186,15 @@ public class VodController extends BaseController {
         void prepared();
 
         void changeParse(ParseBean pb);
+
+        /** 播放器内选集：返回当前线路的分集列表 */
+        java.util.List<VodInfo.VodSeries> getEpisodeSeries();
+
+        /** 播放器内选集：返回当前播放集的绝对索引 */
+        int getCurrentEpisodeIndex();
+
+        /** 播放器内选集：切换到指定集（绝对索引） */
+        void changeEpisode(int absIndex);
 
         void updatePlayerCfg();
 
@@ -1661,7 +1745,10 @@ public class VodController extends BaseController {
         }
         int checkOrientation = mActivity.getRequestedOrientation();
         if (checkOrientation == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT || checkOrientation == ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT || checkOrientation == ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT) {
-            mActivity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+            // 手机竖屏适配设备：不强制转回横屏，避免竖屏看完竖屏视频后要多按一次返回才能退出
+            if (!com.github.tvbox.osc.util.UiMode.allowPortrait(mActivity)) {
+                mActivity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+            }
         }
         return false;
     }

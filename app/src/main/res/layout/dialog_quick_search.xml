@@ -5,7 +5,7 @@
     android:layout_height="match_parent">
 
     <LinearLayout
-        android:layout_width="@dimen/vs_720"
+        android:layout_width="@dimen/st_dialog_width_wide"
         android:layout_height="@dimen/vs_600"
         android:layout_gravity="center"
         android:background="@drawable/st_dialog_bg"

@@ -20,6 +20,7 @@ import com.github.tvbox.osc.ui.dialog.ConfirmClearDialog;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
 import com.github.tvbox.osc.util.HawkConfig;
 import com.owen.tvrecyclerview.widget.TvRecyclerView;
+import com.github.tvbox.osc.util.UiAdapt;
 import com.owen.tvrecyclerview.widget.V7GridLayoutManager;
 
 import org.greenrobot.eventbus.EventBus;
@@ -75,7 +76,8 @@ public class CollectActivity extends BaseActivity {
         tvClear.setOnFocusChangeListener(pillFocus);
         mGridView = findViewById(R.id.mGridView);
         mGridView.setHasFixedSize(true);
-        mGridView.setLayoutManager(new V7GridLayoutManager(this.mContext, isBaseOnWidth() ? 5 : 6));
+        mGridView.setLayoutManager(UiAdapt.gridLayoutManager(mContext,
+                UiAdapt.posterSpan(mContext, isBaseOnWidth() ? 5 : 6)));
         collectAdapter = new CollectAdapter();
         mGridView.setAdapter(collectAdapter);
         collectAdapter.setEmptyView(EmptyState.create(mGridView, R.string.st_empty_collect, R.string.st_empty_collect_hint));

@@ -67,12 +67,16 @@ public class ImgUtil {
     }
 
     public static int spanCountByStyle(Style style,int defaultCount){
+        return spanCountByStyle(style, defaultCount, false);
+    }
+
+    public static int spanCountByStyle(Style style,int defaultCount, boolean portrait){
         int spanCount=defaultCount;
         if ("rect".equals(style.type)) {
             if (style.ratio >= 1.7) {
-                spanCount = 3; // 横图
+                spanCount = portrait ? 2 : 3; // 横图，竖屏各降一档
             } else if (style.ratio >= 1.3) {
-                spanCount = 4; // 4:3
+                spanCount = portrait ? 2 : 4; // 4:3
             }
         } else if ("list".equals(style.type)) {
             spanCount = 1;

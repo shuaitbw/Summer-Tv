@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 播放器内选集横向小格子：wrap_content 宽度，紧凑尺寸，适合手机端横向快速滑动 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="@dimen/vs_4"
+    android:layout_marginVertical="@dimen/vs_2"
+    android:background="@drawable/st_episode_bg"
+    android:focusable="true"
+    android:minWidth="@dimen/vs_60">
+
+    <TextView
+        android:id="@+id/tvSeries"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/vs_35"
+        android:duplicateParentState="true"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxWidth="@dimen/vs_140"
+        android:minWidth="@dimen/vs_60"
+        android:paddingHorizontal="@dimen/vs_10"
+        android:singleLine="true"
+        android:textColor="@color/st_button_text"
+        android:textSize="@dimen/ts_14" />
+</FrameLayout>

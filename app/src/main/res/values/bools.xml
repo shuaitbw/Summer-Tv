@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 默认（电视 / 无触摸盒子）不允许竖屏形态 -->
+    <bool name="ui_allow_portrait">false</bool>
+</resources>

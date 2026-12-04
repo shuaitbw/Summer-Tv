@@ -70,9 +70,31 @@ public final class Motion {
         if (view == null) {
             return;
         }
+        if (view.isInTouchMode()) {
+            // 触摸模式下焦点会停在最后点过的条目上，保持放大态看起来像排版错误；
+            // 这里直接复位，按压反馈交给背景 selector / ripple
+            reset(view);
+            return;
+        }
         view.animate()
                 .scaleX(scale)
                 .scaleY(scale)
+                .setDuration(DURATION_FOCUS)
+                .setInterpolator(ease())
+                .start();
+    }
+
+    /** 复位到原始大小（触摸模式下的焦点取消路径） */
+    public static void reset(View view) {
+        if (view == null) {
+            return;
+        }
+        if (view.getScaleX() == 1f && view.getScaleY() == 1f) {
+            return;
+        }
+        view.animate()
+                .scaleX(1f)
+                .scaleY(1f)
                 .setDuration(DURATION_FOCUS)
                 .setInterpolator(ease())
                 .start();

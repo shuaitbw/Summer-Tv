@@ -379,6 +379,39 @@ public class PlayFragment extends BaseLazyFragment {
             }
 
             @Override
+            public java.util.List<VodInfo.VodSeries> getEpisodeSeries() {
+                if (mVodInfo == null || mVodInfo.seriesMap == null) {
+                    return null;
+                }
+                return mVodInfo.seriesMap.get(mVodInfo.playFlag);
+            }
+
+            @Override
+            public int getCurrentEpisodeIndex() {
+                if (mVodInfo == null) {
+                    return -1;
+                }
+                return mVodInfo.getplayIndex();
+            }
+
+            @Override
+            public void changeEpisode(int absIndex) {
+                if (mVodInfo == null || mVodInfo.seriesMap == null) {
+                    return;
+                }
+                java.util.List<VodInfo.VodSeries> cur = mVodInfo.seriesMap.get(mVodInfo.playFlag);
+                if (cur == null || absIndex < 0 || absIndex >= cur.size()) {
+                    return;
+                }
+                if (absIndex == mVodInfo.getplayIndex()) {
+                    return;
+                }
+                autoRetryCount = 0;
+                setEpisode(mVodInfo, absIndex, cur.size());
+                play(false);
+            }
+
+            @Override
             public void updatePlayerCfg() {
                 mVodInfo.playerCfg = mVodPlayerCfg.toString();
                 if (playSwitched) {

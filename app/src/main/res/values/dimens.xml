@@ -136,4 +136,9 @@
     <!-- 导航栏条目在导航栏内的左右留白，Logo 用它与条目左对齐 -->
     <dimen name="st_rail_inset">12mm</dimen>
     <dimen name="st_hero_text_max_width">640mm</dimen>
+    <!-- 弹窗宽度（竖屏适配）：横屏沿用原固定值 -->
+    <dimen name="st_dialog_width_api">640mm</dimen>
+    <dimen name="st_dialog_width_desc">640mm</dimen>
+    <dimen name="st_dialog_width_wide">720mm</dimen>
+    <dimen name="st_dialog_width_xwide">960mm</dimen>
 </resources>

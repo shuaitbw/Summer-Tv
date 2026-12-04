@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 关于页竖屏形态：左右两栏改为上下堆叠，品牌区在上、说明正文可滚动 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/st_bg"
+    android:orientation="vertical"
+    android:paddingLeft="@dimen/st_page_gutter"
+    android:paddingTop="@dimen/vs_14"
+    android:paddingRight="@dimen/st_page_gutter"
+    android:paddingBottom="@dimen/vs_14">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/vs_45"
+                android:layout_marginBottom="@dimen/vs_10"
+                android:adjustViewBounds="true"
+                android:importantForAccessibility="no"
+                app:srcCompat="@drawable/st_logo_mark" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.08"
+                android:text="@string/about_eyebrow"
+                android:textColor="?attr/color_theme"
+                android:textSize="@dimen/st_text_body"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/vs_4"
+                android:singleLine="true"
+                android:text="@string/app_name"
+                android:textColor="@color/st_text_primary"
+                android:textSize="@dimen/st_text_detail_title"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/aboutVersion"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/vs_6"
+                android:textAppearance="@style/TextAppearance.Summer.Label"
+                android:textColor="@color/st_text_secondary" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/vs_12"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/aboutDisclaimer"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/st_pill_height"
+                    android:layout_weight="1"
+                    android:background="@drawable/st_button_pill"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingLeft="@dimen/vs_8"
+                    android:paddingRight="@dimen/vs_8"
+                    android:singleLine="true"
+                    android:text="@string/about_disclaimer"
+                    android:textColor="@color/st_button_text"
+                    android:textSize="@dimen/st_text_body" />
+
+                <Space
+                    android:layout_width="@dimen/vs_10"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    android:id="@+id/aboutUpdate"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/st_pill_height"
+                    android:layout_weight="1"
+                    android:background="@drawable/st_button_pill"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingLeft="@dimen/vs_8"
+                    android:paddingRight="@dimen/vs_8"
+                    android:singleLine="true"
+                    android:text="@string/update_check"
+                    android:textColor="@color/st_button_text"
+                    android:textSize="@dimen/st_text_body" />
+
+                <Space
+                    android:layout_width="@dimen/vs_10"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    android:id="@+id/aboutAnalytics"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/st_pill_height"
+                    android:layout_weight="1"
+                    android:background="@drawable/st_button_pill"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingLeft="@dimen/vs_8"
+                    android:paddingRight="@dimen/vs_8"
+                    android:singleLine="true"
+                    android:textColor="@color/st_button_text"
+                    android:textSize="@dimen/st_text_body" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/vs_10"
+                android:text="@string/about_analytics_note"
+                android:textAppearance="@style/TextAppearance.Summer.Caption"
+                android:textColor="@color/st_text_tertiary" />
+        </LinearLayout>
+    </ScrollView>
+
+    <ScrollView
+        android:id="@+id/aboutScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="@dimen/vs_14"
+        android:layout_weight="1"
+        android:background="@drawable/st_disclaimer_body_bg"
+        android:fadeScrollbars="false"
+        android:focusable="true"
+        android:focusableInTouchMode="false"
+        android:nextFocusUp="@id/aboutDisclaimer"
+        android:paddingLeft="@dimen/vs_20"
+        android:paddingTop="@dimen/vs_15"
+        android:paddingRight="@dimen/vs_20"
+        android:paddingBottom="@dimen/vs_15"
+        android:scrollbars="vertical">
+
+        <TextView
+            android:id="@+id/aboutContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:lineSpacingMultiplier="1.4"
+            android:paddingBottom="@dimen/vs_20"
+            android:text="@string/about_content"
+            android:textAppearance="@style/TextAppearance.Summer.Body"
+            android:textColor="@color/st_text_primary" />
+    </ScrollView>
+</LinearLayout>

@@ -21,6 +21,7 @@ import com.github.tvbox.osc.ui.adapter.AppsAdapter;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
 import com.github.tvbox.osc.util.HawkConfig;
 import com.owen.tvrecyclerview.widget.TvRecyclerView;
+import com.github.tvbox.osc.util.UiAdapt;
 import com.owen.tvrecyclerview.widget.V7GridLayoutManager;
 
 import org.greenrobot.eventbus.EventBus;
@@ -87,7 +88,7 @@ public class AppsActivity extends BaseActivity {
         tvDelete = findViewById(R.id.tvDelete);
         mGridViewApps = findViewById(R.id.mGridViewApps);
         mGridViewApps.setHasFixedSize(true);
-        mGridViewApps.setLayoutManager(new V7GridLayoutManager(this.mContext, isBaseOnWidth() ? 6 : 7));
+        mGridViewApps.setLayoutManager(UiAdapt.gridLayoutManager(mContext, isBaseOnWidth() ? 6 : 7));
         appsAdapter = new AppsAdapter();
         mGridViewApps.setAdapter(appsAdapter);
         tvDelete.setOnClickListener(new View.OnClickListener() {

@@ -58,6 +58,12 @@ public class PosterFocusController implements ViewTreeObserver.OnGlobalFocusChan
 
     @Override
     public void onGlobalFocusChanged(View oldFocus, View newFocus) {
+        // 触摸模式下焦点框不跟随手指（会滞留在最后点过的卡片上）；描边与亮度交给 selector / ripple
+        if (newFocus != null && newFocus.isInTouchMode()) {
+            ring.hide();
+            clearDim();
+            return;
+        }
         View frame = cardFrameOf(newFocus);
         if (frame == null) {
             ring.hide();
@@ -117,7 +123,8 @@ public class PosterFocusController implements ViewTreeObserver.OnGlobalFocusChan
         }
         // 按顶部坐标判断是否同一行；列表滚动时所有条目一起移动，用焦点卡片的实时位置比较
         boolean sameRow = Math.abs(child.getTop() - focusedCard.getTop()) < child.getHeight() / 2;
-        float alpha = sameRow ? 1f : Motion.DIM_ALPHA;
+        // 触摸模式下焦点不常驻，压暗会让内容看起来灰掉，直接全亮
+        float alpha = (sameRow || dimmedList.isInTouchMode()) ? 1f : Motion.DIM_ALPHA;
         if (!animate) {
             child.animate().cancel();
             child.setAlpha(alpha);

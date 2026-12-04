@@ -101,10 +101,19 @@ public final class DoubanCatalog {
         String ua = useRexxar ? MOBILE_UA : UA.random();
         String referer = useRexxar ? "https://m.douban.com/movie/" : "https://movie.douban.com/";
 
+        // 豆瓣接口偶发挂起会占满 OkGo 的 10 秒超时，重试一次再放弃，
+        // 手机侧网络抖动时不再让整面海报墙停在加载圈。
+        requestPage(tag, url, ua, referer, channel, sub, page, callback, true);
+    }
+
+    private static void requestPage(Object tag, String url, String ua, String referer,
+                                    String channel, String sub, int page,
+                                    PageCallback callback, boolean allowRetry) {
         OkGo.<String>get(url)
                 .tag(tag)
                 .headers("User-Agent", ua)
                 .headers("Referer", referer)
+                .retryCount(1)
                 .execute(new AbsCallback<String>() {
                     @Override
                     public String convertResponse(okhttp3.Response response) throws Throwable {
@@ -124,7 +133,12 @@ public final class DoubanCatalog {
                     public void onError(Response<String> response) {
                         super.onError(response);
                         Throwable ex = response.getException();
-                        callback.onError(ex instanceof java.net.SocketTimeoutException);
+                        boolean timeout = ex instanceof java.net.SocketTimeoutException;
+                        if (allowRetry && (timeout || ex instanceof java.io.IOException)) {
+                            requestPage(tag, url, ua, referer, channel, sub, page, callback, false);
+                            return;
+                        }
+                        callback.onError(timeout);
                     }
                 });
     }

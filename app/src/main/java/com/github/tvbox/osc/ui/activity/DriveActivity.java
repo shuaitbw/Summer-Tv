@@ -45,7 +45,9 @@ import com.lzy.okgo.OkGo;
 import com.obsez.android.lib.filechooser.ChooserDialog;
 import com.orhanobut.hawk.Hawk;
 import com.owen.tvrecyclerview.widget.TvRecyclerView;
+import com.github.tvbox.osc.util.UiAdapt;
 import com.owen.tvrecyclerview.widget.V7LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -172,7 +174,7 @@ public class DriveActivity extends BaseActivity {
                 dialog.show();
             }
         });
-        this.mGridView.setLayoutManager(new V7LinearLayoutManager(this.mContext, V7LinearLayoutManager.VERTICAL, false));
+        this.mGridView.setLayoutManager(UiAdapt.linearLayoutManager(mContext, RecyclerView.VERTICAL));
         this.mGridView.setSpacingWithMargins(AutoSizeUtils.mm2px(this.mContext, 10), 0);
         this.mGridView.setAdapter(this.adapter);
         this.adapter.bindToRecyclerView(this.mGridView);

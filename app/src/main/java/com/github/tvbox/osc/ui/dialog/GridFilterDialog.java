@@ -129,44 +129,7 @@ public class GridFilterDialog extends BaseDialog {
         getWindow().setAttributes(layoutParams);
     }
     public static boolean isTvOrBox(Context context) {
-        // 1. UiMode 判断
-        UiModeManager uiMode = (UiModeManager) context.getSystemService(Context.UI_MODE_SERVICE);
-        if (uiMode.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION) {
-            return true;
-        }
-        // 2. Android TV / Leanback 特性判断
-        PackageManager pm = context.getPackageManager();
-        if (pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
-                || pm.hasSystemFeature("android.software.leanback_only")   // Strict leanback
-                || pm.hasSystemFeature(PackageManager.FEATURE_TELEVISION)
-                // Amazon Fire TV
-                || pm.hasSystemFeature("amazon.hardware.fire_tv")
-                // Google TV (part of Android TV 家族)
-                || pm.hasSystemFeature("com.google.android.tv")) {
-            return true;
-        }
-        // 3. 没有触摸屏：大多数机顶盒、电视不带触摸
-        if (!pm.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)) {
-            return true;
-        }
-        // 4. 物理遥控器 / D‑pad 键存在判断 兼容一些既有触摸也支持遥控的设备
-        if (KeyCharacterMap.deviceHasKey(KeyEvent.KEYCODE_DPAD_UP)
-                && KeyCharacterMap.deviceHasKey(KeyEvent.KEYCODE_DPAD_DOWN)
-                && KeyCharacterMap.deviceHasKey(KeyEvent.KEYCODE_DPAD_LEFT)
-                && KeyCharacterMap.deviceHasKey(KeyEvent.KEYCODE_DPAD_RIGHT)
-                && KeyCharacterMap.deviceHasKey(KeyEvent.KEYCODE_DPAD_CENTER)) {
-            return true;
-        }
-        // 5. 输入设备源中有 DPAD
-        int[] deviceIds = InputDevice.getDeviceIds();
-        for (int id : deviceIds) {
-            InputDevice dev = InputDevice.getDevice(id);
-            if (dev == null) continue;
-            int sources = dev.getSources();
-            if ((sources & InputDevice.SOURCE_DPAD) == InputDevice.SOURCE_DPAD) {
-                return true;
-            }
-        }
-        return false;
-    }   
+        // 判定逻辑已抽到 UiMode 公共入口（竖屏形态判定复用同一口径）
+        return com.github.tvbox.osc.util.UiMode.isTvOrBox(context);
+    }
 }

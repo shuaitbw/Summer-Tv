@@ -28,6 +28,7 @@ import com.github.tvbox.osc.util.HawkConfig;
 import com.github.tvbox.osc.util.SmartSourceResolver;
 import com.github.tvbox.osc.util.UA;
 import com.github.tvbox.osc.util.ImgUtil;
+import com.github.tvbox.osc.util.UiAdapt;
 import com.github.tvbox.osc.util.DailyPick;
 import com.bumptech.glide.Glide;
 import com.google.gson.Gson;
@@ -174,15 +175,8 @@ public class UserFragment extends BaseLazyFragment implements View.OnClickListen
                 v.post(this::applyHeroHeight);
             }
         });
-        // 每行 5 张：与分类页（item_grid，178×226mm）同一尺寸，一屏完整展示两排海报
-        int spanCount = 5;
-        if (Hawk.get(HawkConfig.HOME_REC, 0) == 1 && homeSourceRec!=null) {
-            style=ImgUtil.initStyle();
-        }
-        if(style!=null && Hawk.get(HawkConfig.HOME_REC, 0) == 1) {
-            spanCount=ImgUtil.spanCountByStyle(style,spanCount);
-        }
-        tvHotListForGrid.setLayoutManager(new V7GridLayoutManager(this.mContext, spanCount)); 
+        // 横屏与电视每行 5 张；竖屏经 UiAdapt 收敛为 3 列（与分类页同规则）
+        applyHotListLayoutManager();
         String tvRate="";
         if(Hawk.get(HawkConfig.HOME_REC, 0) == 0){
             tvRate="豆瓣热播";
@@ -525,6 +519,27 @@ public class UserFragment extends BaseLazyFragment implements View.OnClickListen
      * 网格模式下 Hero 占满列表可见高度（整屏），海报墙从下一屏开始；
      * 单行模式（横向列表）保持内容自身高度。
      */
+    // 首页热播列数与滚动控件：横屏 / 电视保持 V7 对齐滚动 5 列，竖屏走 UiAdapt 推导
+    private void applyHotListLayoutManager() {
+        int spanCount = UiAdapt.posterSpan(mContext, 5);
+        if (Hawk.get(HawkConfig.HOME_REC, 0) == 1 && homeSourceRec != null) {
+            style = ImgUtil.initStyle();
+        }
+        if (style != null && Hawk.get(HawkConfig.HOME_REC, 0) == 1) {
+            spanCount = ImgUtil.spanCountByStyle(style, spanCount, UiAdapt.portraitTouch(mContext));
+        }
+        tvHotListForGrid.setLayoutManager(UiAdapt.gridLayoutManager(mContext, spanCount));
+    }
+
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (tvHotListForGrid != null) {
+            applyHotListLayoutManager();
+            applyHeroHeight();
+        }
+    }
+
     private void applyHeroHeight() {
         if (userHomeHeader == null || !isAdded()) {
             return;
@@ -535,7 +550,9 @@ public class UserFragment extends BaseLazyFragment implements View.OnClickListen
         }
         int target = ViewGroup.LayoutParams.WRAP_CONTENT;
         RecyclerView list = currentHotList();
-        if (list != null && list == tvHotListForGrid && list.getHeight() > 0) {
+        // 竖屏触摸形态：Hero 按内容自适应高度，避免被拉成整屏后 center_vertical 造成上下大片空白
+        if (!UiAdapt.portraitTouch(mContext)
+                && list != null && list == tvHotListForGrid && list.getHeight() > 0) {
             int h = list.getHeight() - list.getPaddingTop();
             if (h > 0) {
                 target = h;
@@ -864,6 +881,7 @@ public class UserFragment extends BaseLazyFragment implements View.OnClickListen
                 .tag(this)
                 .headers("User-Agent", ua)
                 .headers("Referer", referer)
+                .retryCount(1)
                 .execute(new AbsCallback<String>() {
                     @Override
                     public void onSuccess(Response<String> response) {

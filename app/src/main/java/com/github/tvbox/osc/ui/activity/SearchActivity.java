@@ -27,6 +27,7 @@ import androidx.annotation.NonNull;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.DiffUtil;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.chad.library.adapter.base.BaseQuickAdapter;
 import com.github.catvod.crawler.JsLoader;
@@ -61,6 +62,7 @@ import com.github.tvbox.osc.util.SettingsUtil;
 import com.github.tvbox.osc.util.SiteQualityStore;
 import com.github.tvbox.osc.util.SmartSourceResolver;
 import com.github.tvbox.osc.util.SourceRanker;
+import com.github.tvbox.osc.util.UiAdapt;
 import com.github.tvbox.osc.viewmodel.SourceViewModel;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
@@ -72,8 +74,6 @@ import com.lzy.okgo.callback.AbsCallback;
 import com.lzy.okgo.model.Response;
 import com.orhanobut.hawk.Hawk;
 import com.owen.tvrecyclerview.widget.TvRecyclerView;
-import com.owen.tvrecyclerview.widget.V7GridLayoutManager;
-import com.owen.tvrecyclerview.widget.V7LinearLayoutManager;
 import com.yang.flowlayoutlibrary.FlowLayout;
 
 import org.greenrobot.eventbus.EventBus;
@@ -142,7 +142,13 @@ public class SearchActivity extends BaseActivity {
 
     @Override
     protected void init() {
-        disableKeyboard(SearchActivity.this);
+        if (UiAdapt.portraitTouch(this)) {
+            // 手机竖屏：放行系统输入法，列表随键盘收缩；内置遥控键盘在 initView 中隐藏
+            enableKeyboard(SearchActivity.this);
+            getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        } else {
+            disableKeyboard(SearchActivity.this);
+        }
         initView();
         initViewModel();
         initData();
@@ -263,9 +269,12 @@ public class SearchActivity extends BaseActivity {
         ivQRCode = findViewById(R.id.ivQRCode);
         mGridView = findViewById(R.id.mGridView);
         keyboard = findViewById(R.id.keyBoardRoot);
+        if (UiAdapt.portraitTouch(this)) {
+            keyboard.setVisibility(View.GONE);
+        }
         mGridViewWord = findViewById(R.id.mGridViewWord);
         mGridViewWord.setHasFixedSize(true);
-        mGridViewWord.setLayoutManager(new V7LinearLayoutManager(this.mContext, 1, false));
+        mGridViewWord.setLayoutManager(UiAdapt.linearLayoutManager(mContext, RecyclerView.VERTICAL));
         wordAdapter = new PinyinAdapter();
         mGridViewWord.setAdapter(wordAdapter);
 
@@ -307,10 +316,10 @@ public class SearchActivity extends BaseActivity {
         mGridView.setHasFixedSize(true);
         // lite
         if (Hawk.get(HawkConfig.SEARCH_VIEW, 0) == 0)
-            mGridView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 1, false));
+            mGridView.setLayoutManager(UiAdapt.linearLayoutManager(mContext, RecyclerView.VERTICAL));
             // with preview
         else
-            mGridView.setLayoutManager(new V7GridLayoutManager(this.mContext, 4));
+            mGridView.setLayoutManager(UiAdapt.gridLayoutManager(mContext, UiAdapt.posterSpan(mContext, 4)));
         searchAdapter = new SearchAdapter();
         mGridView.setAdapter(searchAdapter);
         searchAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
@@ -536,10 +545,12 @@ public class SearchActivity extends BaseActivity {
                     int spanCount;
                     spanCount = (int) Math.floor(siteKey.size() / 10.0);
                     spanCount = Math.min(spanCount, 3);
-                    tvRecyclerView.setLayoutManager(new V7GridLayoutManager(dialog.getContext(), spanCount + 1));
+                    if (UiAdapt.portraitTouch(dialog.getContext()) && spanCount > 1) spanCount = 1;
+                    tvRecyclerView.setLayoutManager(UiAdapt.gridLayoutManager(dialog.getContext(), spanCount + 1));
                     ConstraintLayout cl_root = dialog.findViewById(R.id.cl_root);
                     ViewGroup.LayoutParams clp = cl_root.getLayoutParams();
-                    clp.width = AutoSizeUtils.mm2px(dialog.getContext(), 340 + 250 * spanCount);
+                    clp.width = UiAdapt.clampDialogWidth(dialog.getContext(),
+                            AutoSizeUtils.mm2px(dialog.getContext(), 340 + 250 * spanCount));
                     dialog.setTip("搜索数据源");
                     dialog.setAdapter(tvRecyclerView, new SelectDialogAdapter.SelectDialogInterface<SourceBean>() {
                         @Override

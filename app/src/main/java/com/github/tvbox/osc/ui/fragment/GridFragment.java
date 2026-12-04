@@ -1,6 +1,7 @@
 package com.github.tvbox.osc.ui.fragment;
 import android.content.res.TypedArray;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,6 +13,7 @@ import androidx.annotation.Nullable;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import com.blankj.utilcode.util.GsonUtils;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.chad.library.adapter.base.BaseQuickAdapter;
@@ -34,6 +36,7 @@ import com.github.tvbox.osc.ui.adapter.SubCategoryAdapter;
 import com.github.tvbox.osc.ui.dialog.GridFilterDialog;
 import com.github.tvbox.osc.ui.tv.widget.LoadMoreView;
 import com.github.tvbox.osc.util.ImgUtil;
+import com.github.tvbox.osc.util.UiAdapt;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
 import com.github.tvbox.osc.util.SmartSourceResolver;
 import com.github.tvbox.osc.util.LOG;
@@ -43,8 +46,6 @@ import com.github.tvbox.osc.util.CategoryOrganizer;
 import com.github.tvbox.osc.viewmodel.SourceViewModel;
 import com.orhanobut.hawk.Hawk;
 import com.owen.tvrecyclerview.widget.TvRecyclerView;
-import com.owen.tvrecyclerview.widget.V7GridLayoutManager;
-import com.owen.tvrecyclerview.widget.V7LinearLayoutManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -102,6 +103,11 @@ public class GridFragment extends BaseLazyFragment {
         fragment.setArguments(args);
         fragment.sortData = sortData;
         return fragment;
+    }
+
+    /** 供 HomeActivity 在采集站返回后按分类 id 复用已存在的 Fragment，避免整表重建闪空首页海报墙 */
+    public MovieSort.SortData getSortData() {
+        return sortData;
     }
 
     public GridFragment setArguments(MovieSort.SortData sortData) {
@@ -209,7 +215,7 @@ public class GridFragment extends BaseLazyFragment {
         subCategoryAdapter = new SubCategoryAdapter();
         subCategoryAdapter.setNewData(sortData.children);
         subCategoryAdapter.setSelectedId(activeSortData == null ? null : activeSortData.id);
-        mSubCategoryView.setLayoutManager(new V7LinearLayoutManager(mContext, 0, false));
+        mSubCategoryView.setLayoutManager(UiAdapt.linearLayoutManager(mContext, RecyclerView.HORIZONTAL));
         mSubCategoryView.setItemAnimator(null);
         mSubCategoryView.setPreserveFocusAfterLayout(true);
         mSubCategoryView.setAdapter(subCategoryAdapter);
@@ -257,8 +263,10 @@ public class GridFragment extends BaseLazyFragment {
         mSubCategoryView.setOnInBorderKeyEventListener(new TvRecyclerView.OnInBorderKeyEventListener() {
             @Override
             public boolean onInBorderKeyEvent(int direction, View focused) {
+                // 竖屏导航条在底部：左右键不再跳导航栏，越界方向改为上下语义
+                boolean portrait = UiAdapt.portraitTouch(mContext);
                 // 仅当真正位于首个子分类且未滑动时，按左键才进入左侧导航栏，避免快速左滑误跳搜索
-                if (direction == View.FOCUS_LEFT) {
+                if (direction == View.FOCUS_LEFT && !portrait) {
                     int focusedPos = focused != null ? mSubCategoryView.getChildAdapterPosition(focused) : -1;
                     if (focusedPos > 0) {
                         return false;
@@ -267,7 +275,7 @@ public class GridFragment extends BaseLazyFragment {
                         return true;
                     }
                 }
-                if (direction == View.FOCUS_UP || direction == View.FOCUS_LEFT) {
+                if (direction == View.FOCUS_UP || (direction == View.FOCUS_LEFT && !portrait)) {
                     if (getActivity() instanceof HomeActivity) {
                         ((HomeActivity) getActivity()).exitPosterBrowseAndFocusCategory();
                         return true;
@@ -562,22 +570,34 @@ public class GridFragment extends BaseLazyFragment {
         this.isLoad = false;
     }
 
+    // 列数与滚动控件统一从 UiAdapt 取：横屏与电视沿用原值，竖屏按实测屏宽推导并换标准 LayoutManager
+    private void applyGridLayoutManager() {
+        if (isFolederMode()) {
+            mGridView.setLayoutManager(UiAdapt.linearLayoutManager(mContext, RecyclerView.VERTICAL));
+        } else {
+            int spanCount = UiAdapt.posterSpan(mContext, 5);
+            if (style != null) {
+                spanCount = ImgUtil.spanCountByStyle(style, spanCount, UiAdapt.portraitTouch(mContext));
+            }
+            mGridView.setLayoutManager(UiAdapt.gridLayoutManager(mContext, spanCount));
+        }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (mGridView != null) {
+            applyGridLayoutManager();
+        }
+        if (mSubCategoryView != null) {
+            mSubCategoryView.setLayoutManager(UiAdapt.linearLayoutManager(mContext, RecyclerView.HORIZONTAL));
+        }
+    }
+
     private void initView() {
         this.createView();
         mGridView.setAdapter(gridAdapter);
-        if (isFolederMode()) {
-            mGridView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 1, false));
-        } else {
-            int spanCount = 5;
-            if (style != null) {
-                spanCount = ImgUtil.spanCountByStyle(style, spanCount);
-            }
-            if (spanCount == 1) {
-                mGridView.setLayoutManager(new V7LinearLayoutManager(mContext, spanCount, false));
-            } else {
-                mGridView.setLayoutManager(new V7GridLayoutManager(mContext, spanCount));
-            }
-        }
+        applyGridLayoutManager();
 
         gridAdapter.setOnLoadMoreListener(new BaseQuickAdapter.RequestLoadMoreListener() {
             @Override
@@ -659,12 +679,13 @@ public class GridFragment extends BaseLazyFragment {
         mGridView.setOnInBorderKeyEventListener(new TvRecyclerView.OnInBorderKeyEventListener() {
             @Override
             public boolean onInBorderKeyEvent(int direction, View focused) {
-                if (direction == View.FOCUS_LEFT && getActivity() instanceof HomeActivity
+                boolean portrait = UiAdapt.portraitTouch(mContext);
+                if (direction == View.FOCUS_LEFT && !portrait && getActivity() instanceof HomeActivity
                         && ((HomeActivity) getActivity()).focusNavRail()) {
                     return true;
                 }
                 if (getActivity() instanceof HomeActivity
-                        && (direction == View.FOCUS_LEFT || direction == View.FOCUS_UP)) {
+                        && (direction == View.FOCUS_UP || (direction == View.FOCUS_LEFT && !portrait))) {
                     HomeActivity home = (HomeActivity) getActivity();
                     if (direction == View.FOCUS_UP && sortData != null && sortData.children != null
                             && !sortData.children.isEmpty() && mGrids.empty()) {
@@ -693,6 +714,9 @@ public class GridFragment extends BaseLazyFragment {
             @Override
             public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
                 FastClickCheckUtil.check(view);
+                if (view != null && view.isInTouchMode()) {
+                    view.clearFocus(); // 触摸点选后不留描边
+                }
                 Movie.Video video = gridAdapter.getData().get(position);
                 if (video != null) {
                     Bundle bundle = new Bundle();
@@ -854,7 +878,7 @@ public class GridFragment extends BaseLazyFragment {
         }
         hideCategoryState();
         // 海报网格用骨架屏占位；列表（文件夹）模式仍用转圈
-        if (mGridView.getLayoutManager() instanceof V7GridLayoutManager) {
+        if (mGridView.getLayoutManager() instanceof GridLayoutManager) {
             showPosterSkeleton();
         } else {
             showLoading();
@@ -932,7 +956,7 @@ public class GridFragment extends BaseLazyFragment {
             filterNameTv.setText(filter.name);
             TvRecyclerView gridView = line.findViewById(R.id.mFilterKv);
             gridView.setHasFixedSize(true);
-            gridView.setLayoutManager(new V7LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
+            gridView.setLayoutManager(UiAdapt.linearLayoutManager(context, RecyclerView.HORIZONTAL));
             GridFilterKVAdapter adapter = new GridFilterKVAdapter();
             gridView.setAdapter(adapter);
             final String key = filter.key;

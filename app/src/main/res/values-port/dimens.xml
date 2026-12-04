@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 手机竖屏形态尺寸（AutoSize 双画布：竖屏基准宽 640mm，横屏与电视仍为 1280mm）。
+     注意限定符遮蔽：竖屏时 values-port 优先于 values-finger，finger 里需要保留的
+     触屏字号与控件尺寸必须在这里一并重写，否则会回落到电视小值。 -->
+<resources>
+    <!-- 字号：比 finger（1280 画布）略收紧，换算到 640 画布后正好落在手机可读区间 -->
+    <dimen name="st_text_display">48mm</dimen>
+    <dimen name="st_text_display_detail">52mm</dimen>
+    <dimen name="st_text_title">30mm</dimen>
+    <dimen name="st_text_subtitle">26mm</dimen>
+    <dimen name="st_text_tab">24mm</dimen>
+    <dimen name="st_text_body">24mm</dimen>
+    <dimen name="st_text_caption">20mm</dimen>
+    <dimen name="st_text_detail_title">44mm</dimen>
+    <dimen name="st_text_detail_meta">24mm</dimen>
+    <dimen name="st_text_logo">26mm</dimen>
+    <dimen name="st_logo_mark_size">30mm</dimen>
+
+    <!-- 间距：竖屏横向留白收窄，把宽度让给 3 列海报 -->
+    <dimen name="st_page_gutter">24mm</dimen>
+    <dimen name="st_card_gap">16mm</dimen>
+    <dimen name="st_row_title_height">44mm</dimen>
+    <dimen name="st_poster_gap">18mm</dimen>
+    <dimen name="st_poster_gap_h">18mm</dimen>
+
+    <!-- 触控目标：640 画布下换算到 1080p 约 1.6875px/mm，按钮高度按不低于 48dp 取值 -->
+    <dimen name="st_button_height">88mm</dimen>
+    <dimen name="st_button_height_compact">76mm</dimen>
+    <dimen name="st_button_padding_h">28mm</dimen>
+    <dimen name="st_pill_height">76mm</dimen>
+    <dimen name="st_radius_pill">30mm</dimen>
+    <dimen name="st_tab_padding_h">24mm</dimen>
+    <dimen name="st_tab_icon">30mm</dimen>
+
+    <!-- 首页海报墙：3 列 -->
+    <dimen name="st_grid_poster_width">178mm</dimen>
+    <dimen name="st_grid_poster_height">240mm</dimen>
+
+    <!-- 左侧竖栏改底部横向 TabBar -->
+    <dimen name="st_bottom_bar_height">86mm</dimen>
+    <dimen name="st_rail_item_size">66mm</dimen>
+    <dimen name="st_rail_icon">32mm</dimen>
+    <dimen name="st_icon_button_size">56mm</dimen>
+
+    <!-- 顶栏与状态栏安全区叠加后的高度；需容纳 st_pill_height(76mm) 的分类胶囊，避免底部被 RecyclerView 裁切 -->
+    <dimen name="st_top_bar_height">80mm</dimen>
+    <dimen name="st_top_bar_offset">96mm</dimen>
+    <dimen name="st_top_scrim_height">170mm</dimen>
+    <dimen name="st_rail_inset">14mm</dimen>
+
+    <!-- 详情页竖屏堆叠：顶部小海报与选集格子 -->
+    <dimen name="st_detail_poster_width">150mm</dimen>
+    <dimen name="st_detail_poster_height">210mm</dimen>
+    <dimen name="st_episode_item_width">88mm</dimen>
+
+    <!-- Hero 改横向卡片：窄画布下压高度，避免首屏焦点图占屏过多 -->
+    <dimen name="st_hero_poster_width">170mm</dimen>
+    <dimen name="st_hero_poster_height">243mm</dimen>
+    <dimen name="st_hero_text_max_width">410mm</dimen>
+    <!-- 弹窗宽度：竖屏画布 640mm，两侧留边后不超过屏宽 -->
+    <dimen name="st_dialog_width_api">592mm</dimen>
+    <dimen name="st_dialog_width_desc">592mm</dimen>
+    <dimen name="st_dialog_width_wide">576mm</dimen>
+    <dimen name="st_dialog_width_xwide">576mm</dimen>
+</resources>

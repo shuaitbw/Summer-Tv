@@ -76,6 +76,7 @@ import com.orhanobut.hawk.Hawk;
 import com.owen.tvrecyclerview.widget.TvRecyclerView;
 import com.owen.tvrecyclerview.widget.V7GridLayoutManager;
 import com.owen.tvrecyclerview.widget.V7LinearLayoutManager;
+import com.github.tvbox.osc.util.UiAdapt;
 
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -162,11 +163,13 @@ public class HomeActivity extends BaseActivity {
         ControlManager.get().startServer();
         initView();
         initViewModel();
-        useCacheConfig = false;
+        // 冷启动默认吃本地配置缓存，避免每次重进都卡在网络拉配置（手机常被系统杀进程后重开）；
+        // 手动换源等路径会显式传 useCache=false 走完整网络加载
+        useCacheConfig = true;
         Intent intent = getIntent();
         if (intent != null && intent.getExtras() != null) {
             Bundle bundle = intent.getExtras();
-            useCacheConfig = bundle.getBoolean("useCache", false);
+            useCacheConfig = bundle.getBoolean("useCache", true);
         }
         initData();
     }
@@ -196,7 +199,7 @@ public class HomeActivity extends BaseActivity {
         this.posterFocus = new PosterFocusController(mViewPager, focusRing);
         this.posterFocus.attach();
         this.sortAdapter = new SortAdapter();
-        this.mGridView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 0, false));
+        this.mGridView.setLayoutManager(UiAdapt.linearLayoutManager(mContext, RecyclerView.HORIZONTAL));
         // 分类标签相对整屏居中：右侧补一块与左侧标志区（标志 + 字标胶囊）等宽的留白
         View brandEntry = findViewById(R.id.brandEntry);
         brandEntry.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -214,7 +217,10 @@ public class HomeActivity extends BaseActivity {
             if (hasFocus) Motion.focus(v, Motion.SCALE_TAB);
             else Motion.unfocus(v);
         });
-        this.mGridView.setSpacingWithMargins(0, AutoSizeUtils.dp2px(this.mContext, 10.0f));
+        // 竖屏画布与列宽同源于 mm，行距也改回 mm2px 保持比例一致
+        this.mGridView.setSpacingWithMargins(0, UiAdapt.portraitTouch(this.mContext)
+                ? AutoSizeUtils.mm2px(this.mContext, 12.0f)
+                : AutoSizeUtils.dp2px(this.mContext, 10.0f));
         this.mGridView.setAdapter(this.sortAdapter);
         sortAdapter.registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
             @Override
@@ -533,6 +539,13 @@ public class HomeActivity extends BaseActivity {
         mGridView.requestFocus();
 
         if (dataInitOk && jarInitOk) {
+            // 顶栏豆瓣分类与豆瓣片库不依赖采集站：先立即上屏，
+            // 采集站 homeContent（最坏 20 秒）返回后由 sortResult 观察者补上短剧等扩展分类
+            if (sortAdapter.getData().isEmpty()) {
+                showSuccess();
+                sortAdapter.setNewData(buildHomeCategories(new ArrayList<>()));
+                initViewPager(null);
+            }
             com.github.tvbox.osc.util.AutoCatalogSourceSelector.selectBestAsync(best -> {
                 if (isFinishing() || isDestroyed()) return;
                 SourceBean target = best != null ? best : ApiConfig.get().getHomeSourceBean();
@@ -730,37 +743,89 @@ public class HomeActivity extends BaseActivity {
 
     private void initViewPager(AbsSortXml absXml) {
         setPosterBrowseMode(false);
-        if (sortAdapter.getData().size() > 0) {
-            fragments.clear();
-            currentSelected = Math.min(currentSelected, sortAdapter.getData().size() - 1);
-            sortFocused = Math.min(sortFocused, sortAdapter.getData().size() - 1);
-            for (MovieSort.SortData data : sortAdapter.getData()) {
-                if (data.id.equals("my0")) {
-                    if (Hawk.get(HawkConfig.HOME_REC, 0) == 1 && absXml != null && absXml.videoList != null && absXml.videoList.size() > 0) {
-                        fragments.add(UserFragment.newInstance(absXml.videoList));
-                    } else if (absXml != null && absXml.list != null && absXml.list.videoList != null && absXml.list.videoList.size() > 0) {
-                        fragments.add(UserFragment.newInstance(absXml.list.videoList));
-                    } else {
-                        fragments.add(UserFragment.newInstance(null));
-                    }
-                } else {
-                    fragments.add(GridFragment.newInstance(data));
-                }
-            }
-            pageAdapter = new HomePageAdapter(getSupportFragmentManager(), fragments);
-            try {
-                Field field = ViewPager.class.getDeclaredField("mScroller");
-                field.setAccessible(true);
-                FixedSpeedScroller scroller = new FixedSpeedScroller(mContext, new AccelerateInterpolator());
-                field.set(mViewPager, scroller);
-                scroller.setmDuration(300);
-            } catch (Exception e) {
-            }
-            mViewPager.setPageTransformer(true, new DefaultTransformer());
-            mViewPager.setAdapter(pageAdapter);
-            mViewPager.setCurrentItem(currentSelected, false);
-            sortAdapter.setActivePosition(mGridView, currentSelected);
+        if (sortAdapter.getData().isEmpty()) {
+            return;
         }
+        // 按分类 id 复用已存在的 Fragment：冷启动先上屏豆瓣核心分类，采集站 homeContent 返回后
+        // 只是追加“短剧”等扩展分类。整表 clear+setAdapter 会销毁已加载的首页海报墙造成闪空，
+        // 故复用现有实例、就地更新 pageAdapter 持有的同一列表并 notifyDataSetChanged。
+        List<BaseLazyFragment> rebuilt = new ArrayList<>();
+        for (MovieSort.SortData data : sortAdapter.getData()) {
+            BaseLazyFragment reuse = findReusableFragment(data);
+            if (reuse != null) {
+                rebuilt.add(reuse);
+            } else if ("my0".equals(data.id)) {
+                rebuilt.add(newUserHomeFragment(absXml));
+            } else {
+                rebuilt.add(GridFragment.newInstance(data));
+            }
+        }
+        if (pageAdapter != null) {
+            boolean changed = !isSameFragmentList(fragments, rebuilt);
+            fragments.clear();
+            fragments.addAll(rebuilt);
+            currentSelected = Math.max(0, Math.min(currentSelected, fragments.size() - 1));
+            sortFocused = Math.max(0, Math.min(sortFocused, fragments.size() - 1));
+            if (changed) {
+                pageAdapter.notifyDataSetChanged();
+                mViewPager.setCurrentItem(currentSelected, false);
+                sortAdapter.setActivePosition(mGridView, currentSelected);
+            }
+            return;
+        }
+        fragments.clear();
+        fragments.addAll(rebuilt);
+        currentSelected = Math.min(currentSelected, fragments.size() - 1);
+        sortFocused = Math.min(sortFocused, fragments.size() - 1);
+        pageAdapter = new HomePageAdapter(getSupportFragmentManager(), fragments);
+        try {
+            Field field = ViewPager.class.getDeclaredField("mScroller");
+            field.setAccessible(true);
+            FixedSpeedScroller scroller = new FixedSpeedScroller(mContext, new AccelerateInterpolator());
+            field.set(mViewPager, scroller);
+            scroller.setmDuration(300);
+        } catch (Exception e) {
+        }
+        mViewPager.setPageTransformer(true, new DefaultTransformer());
+        mViewPager.setAdapter(pageAdapter);
+        mViewPager.setCurrentItem(currentSelected, false);
+        sortAdapter.setActivePosition(mGridView, currentSelected);
+    }
+
+    /** 首页 UserFragment 按当前配置取片库数据（豆瓣 / 采集站 videoList），与原逻辑一致 */
+    private UserFragment newUserHomeFragment(AbsSortXml absXml) {
+        if (Hawk.get(HawkConfig.HOME_REC, 0) == 1 && absXml != null && absXml.videoList != null && absXml.videoList.size() > 0) {
+            return UserFragment.newInstance(absXml.videoList);
+        }
+        if (absXml != null && absXml.list != null && absXml.list.videoList != null && absXml.list.videoList.size() > 0) {
+            return UserFragment.newInstance(absXml.list.videoList);
+        }
+        return UserFragment.newInstance(null);
+    }
+
+    /** 在现有页中按分类 id 找可复用的 Fragment 实例，找不到返回 null */
+    private BaseLazyFragment findReusableFragment(MovieSort.SortData data) {
+        if (data == null || data.id == null) {
+            return null;
+        }
+        for (BaseLazyFragment f : fragments) {
+            if (f == null) continue;
+            if ("my0".equals(data.id)) {
+                if (f instanceof UserFragment) return f;
+            } else if (f instanceof GridFragment) {
+                MovieSort.SortData sid = ((GridFragment) f).getSortData();
+                if (sid != null && data.id.equals(sid.id)) return f;
+            }
+        }
+        return null;
+    }
+
+    private boolean isSameFragmentList(List<BaseLazyFragment> a, List<BaseLazyFragment> b) {
+        if (a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) {
+            if (a.get(i) != b.get(i)) return false;
+        }
+        return true;
     }
 
     @Override
@@ -919,6 +984,9 @@ public class HomeActivity extends BaseActivity {
         View.OnClickListener click = v -> {
             HawkConfig.hotVodDelete = false;
             FastClickCheckUtil.check(v);
+            if (v.isInTouchMode()) {
+                v.clearFocus(); // 触摸点选后不留高亮
+            }
             int id = v.getId();
             if (id == R.id.navHistory) {
                 jumpActivity(HistoryActivity.class);
@@ -940,6 +1008,21 @@ public class HomeActivity extends BaseActivity {
         View.OnKeyListener railKeys = (v, keyCode, event) -> {
             if (event.getAction() != KeyEvent.ACTION_DOWN) {
                 return false;
+            }
+            if (UiAdapt.portraitTouch(v.getContext())) {
+                // 竖屏底部横向 TabBar：上键回内容区，下键截断，左右留给系统焦点移动
+                switch (keyCode) {
+                    case KeyEvent.KEYCODE_DPAD_UP:
+                        return focusContent();
+                    case KeyEvent.KEYCODE_DPAD_DOWN:
+                        return true;
+                    case KeyEvent.KEYCODE_DPAD_LEFT:
+                        return v == navRailItems[0];
+                    case KeyEvent.KEYCODE_DPAD_RIGHT:
+                        return v == navRailItems[navRailItems.length - 1];
+                    default:
+                        return false;
+                }
             }
             switch (keyCode) {
                 case KeyEvent.KEYCODE_DPAD_RIGHT:
@@ -1127,6 +1210,18 @@ public class HomeActivity extends BaseActivity {
         if (topLayout == null) {
             return 0f;
         }
+        // 竖屏触摸形态：顶栏已整合主分类栏，是手机上的核心导航，滚动时保持常驻。
+        // 若沿用 TV 的淡出收起，分类 Tab 会变 INVISIBLE 无法再点，顶部整片看似"消失"。
+        if (UiAdapt.portraitTouch(this)) {
+            topBarProgress = 0f;
+            for (View v : new View[]{topLayout, topScrim}) {
+                if (v == null) continue;
+                v.setTranslationY(0f);
+                v.setAlpha(1f);
+                v.setVisibility(View.VISIBLE);
+            }
+            return 0f;
+        }
         float p = Math.max(0f, Math.min(1f, progress));
         // 遥控器焦点在顶栏 Tab 上时必须保持可见；触摸模式下 Tab 会一直“持有”焦点，不能据此强制显示
         if (topLayout.hasFocus() && !topLayout.isInTouchMode()) {
@@ -1258,13 +1353,16 @@ public class HomeActivity extends BaseActivity {
             int spanCount = (int) Math.floor(sites.size() / 10);
             if (spanCount <= 1) spanCount = 1;
             if (spanCount >= 3) spanCount = 3;
+            // 竖屏触摸下 3 列站点名会挤压换行，降为最多 2 列
+            if (UiAdapt.portraitTouch(this) && spanCount > 2) spanCount = 2;
 
             TvRecyclerView tvRecyclerView = dialog.findViewById(R.id.list);
-            tvRecyclerView.setLayoutManager(new V7GridLayoutManager(dialog.getContext(), spanCount));
+            tvRecyclerView.setLayoutManager(UiAdapt.gridLayoutManager(dialog.getContext(), spanCount));
             ConstraintLayout cl_root = dialog.findViewById(R.id.cl_root);
             ViewGroup.LayoutParams clp = cl_root.getLayoutParams();
             if (spanCount != 1) {
-                clp.width = AutoSizeUtils.mm2px(dialog.getContext(), 400 + 260 * (spanCount - 1));
+                clp.width = UiAdapt.clampDialogWidth(dialog.getContext(),
+                        AutoSizeUtils.mm2px(dialog.getContext(), 400 + 260 * (spanCount - 1)));
             }
 
             dialog.setTip(getString(R.string.dia_source));

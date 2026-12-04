@@ -2,7 +2,9 @@ package com.github.tvbox.osc.base;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.res.AssetManager;
+import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.graphics.BitmapFactory;
@@ -15,9 +17,13 @@ import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.WindowManager;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.PermissionChecker;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import com.blankj.utilcode.util.ActivityUtils;
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.callback.EmptyCallback;
@@ -27,6 +33,7 @@ import com.github.tvbox.osc.ui.activity.DetailActivity;
 import com.github.tvbox.osc.util.AppManager;
 import com.github.tvbox.osc.util.HawkConfig;
 import com.github.tvbox.osc.util.LocaleHelper;
+import com.github.tvbox.osc.util.UiMode;
 import com.kingja.loadsir.callback.Callback;
 import com.kingja.loadsir.core.LoadService;
 import com.kingja.loadsir.core.LoadSir;
@@ -39,6 +46,7 @@ import java.io.InputStreamReader;
 
 import io.github.inflationx.viewpump.ViewPumpContextWrapper;
 import me.jessyan.autosize.AutoSizeCompat;
+import me.jessyan.autosize.AutoSizeConfig;
 import me.jessyan.autosize.internal.CustomAdapt;
 import xyz.doikki.videoplayer.util.CutoutUtil;
 
@@ -103,22 +111,113 @@ public abstract class BaseActivity extends AppCompatActivity implements CustomAd
         }
 
         super.onCreate(savedInstanceState);
+        applyDeviceOrientation();
+        boolean portraitChrome = usePortraitChrome();
         getWindow().setBackgroundDrawableResource(R.color.color_32364E);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        hideSystemUI(false);
+        if (portraitChrome) {
+            // 手机竖屏浏览页保留状态栏与导航栏，只让播放 / 直播页进沉浸全屏
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        } else {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            hideSystemUI(false);
+        }
         setContentView(getLayoutResID());
+        if (portraitChrome) {
+            applySystemBarInsets();
+        }
         getWindow().getDecorView().setBackgroundColor(Color.rgb(16, 20, 24));
         mContext = this;
-        CutoutUtil.adaptCutoutAboveAndroidP(mContext, true);//设置刘海
+        if (!portraitChrome) {
+            CutoutUtil.adaptCutoutAboveAndroidP(mContext, true);//设置刘海
+        }
         AppManager.getInstance().addActivity(this);
         init();
         setScreenOn();
     }
 
+    /**
+     * 电视 / 盒子维持 sensorLandscape 不变；允许竖屏的手机把浏览页锁在竖屏，
+     * 平板给自由旋转。播放页与直播页由各自的控制器决定方向，这里不干预。
+     */
+    protected void applyDeviceOrientation() {
+        if (UiMode.allowPortrait(this)) {
+            if (immersiveFullscreen()) {
+                return;
+            }
+            setRequestedOrientation(UiMode.isTablet(this)
+                    ? ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                    : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        } else {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        }
+    }
+
+    /** true 表示该页面需要全屏沉浸（播放器 / 直播），竖屏形态也不设系统栏安全区 */
+    protected boolean immersiveFullscreen() {
+        return false;
+    }
+
+    /** 手机竖屏浏览形态：显示系统栏并为状态栏 / 刘海留安全区 */
+    protected boolean usePortraitChrome() {
+        return UiMode.allowPortrait(this) && UiMode.isPortrait(this) && !immersiveFullscreen();
+    }
+
+    private void applySystemBarInsets() {
+        View content = findViewById(android.R.id.content);
+        if (content == null) {
+            return;
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return insets;
+        });
+        content.requestApplyInsets();
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // configChanges 吃掉了旋转重建，AutoSize 缓存的屏幕宽高需要手动刷新，否则密度仍是旧方向的
+        try {
+            DisplayMetrics dm = new DisplayMetrics();
+            getWindowManager().getDefaultDisplay().getRealMetrics(dm);
+            if (dm.widthPixels > 0 && dm.heightPixels > 0) {
+                AutoSizeConfig.getInstance().setScreenWidth(dm.widthPixels);
+                AutoSizeConfig.getInstance().setScreenHeight(dm.heightPixels);
+            }
+        } catch (Throwable ignored) {
+        }
+        getResources(); // 触发一次密度重算
+        if (usePortraitChrome()) {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            showSystemUI();
+            applySystemBarInsets();
+        } else {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            hideSystemUI(false);
+            View content = findViewById(android.R.id.content);
+            if (content != null) {
+                content.setPadding(0, 0, 0, 0);
+            }
+        }
+        onOrientationRefreshed();
+    }
+
+    /** 方向 / 尺寸变化后的重排钩子：子类在这里重建 LayoutManager、spanCount、弹窗宽度 */
+    protected void onOrientationRefreshed() {
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
-        hideSystemUI(false);
+        if (usePortraitChrome()) {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            showSystemUI();
+        } else {
+            hideSystemUI(false);
+        }
         changeWallpaper(false);
         MonetizationManager.get().refreshIfNeeded(this, false);
         MonetizationManager.get().trackScreen(getClass().getSimpleName());
@@ -291,11 +390,20 @@ public abstract class BaseActivity extends AppCompatActivity implements CustomAd
 
     @Override
     public float getSizeInDp() {
-        return isBaseOnWidth() ? 1280 : 720;
+        // 单位是 AutoSize 的 mm 子单位，不是真 dp：横屏与电视沿用 1280×720 画布，
+        // 手机竖屏改用 640 宽竖画布，现有 mm 值直接落在手机可读区间
+        if (isBaseOnWidth()) {
+            return UiMode.isPortrait(this) ? 640f : 1280f;
+        }
+        return 720f;
     }
 
     @Override
     public boolean isBaseOnWidth() {
+        // 竖屏两个方向都按宽铺满，避免高度基准导致横向溢出
+        if (UiMode.isPortrait(this)) {
+            return true;
+        }
         return !(screenRatio >= 4.0f);
     }
 

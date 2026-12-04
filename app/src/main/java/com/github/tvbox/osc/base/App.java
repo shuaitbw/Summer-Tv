@@ -29,6 +29,7 @@ import com.github.tvbox.osc.util.OkGoHelper;
 import com.github.tvbox.osc.util.PlaybackCompatProfile;
 import com.github.tvbox.osc.util.PlayerHelper;
 import com.github.tvbox.osc.util.SubtitleHelper;
+import com.github.tvbox.osc.util.UiMode;
 import com.github.tvbox.osc.util.hls.HlsAdRules;
 import com.github.tvbox.osc.util.stream.WarmMediaCache;
 import com.hjq.permissions.XXPermissions;
@@ -112,9 +113,10 @@ public class App extends MultiDexApplication {
                 .setSupportSP(false)
                 .setSupportSubunits(Subunits.MM);
         // 修复 Android 14+：冷启动时 ScreenUtils 可能获取到竖屏宽度，导致 xdpi 计算错误、UI 变小
+        // 仅电视 / 无触摸形态保留兜底；允许竖屏的手机不能对调宽高，否则竖屏首屏按横屏密度渲染溢出
         int screenWidth = AutoSizeConfig.getInstance().getScreenWidth();
         int screenHeight = AutoSizeConfig.getInstance().getScreenHeight();
-        if (screenWidth < screenHeight) {
+        if (screenWidth < screenHeight && !UiMode.allowPortrait(this)) {
             AutoSizeConfig.getInstance().setScreenWidth(screenHeight);
             AutoSizeConfig.getInstance().setScreenHeight(screenWidth);
         }

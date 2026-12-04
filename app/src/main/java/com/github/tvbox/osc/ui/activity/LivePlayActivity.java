@@ -230,6 +230,12 @@ public class LivePlayActivity extends BaseActivity {
         return R.layout.activity_live_play;
     }
 
+    /** 直播页视频优先、面板悬浮，保持沉浸全屏 */
+    @Override
+    protected boolean immersiveFullscreen() {
+        return true;
+    }
+
     @Override
     protected void init() {
 

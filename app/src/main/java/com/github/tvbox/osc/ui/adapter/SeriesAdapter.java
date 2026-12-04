@@ -22,6 +22,10 @@ public class SeriesAdapter extends BaseQuickAdapter<VodInfo.VodSeries, BaseViewH
         super(R.layout.item_series, new ArrayList<>());
     }
 
+    public SeriesAdapter(int layoutResId) {
+        super(layoutResId, new ArrayList<>());
+    }
+
     @Override
     protected void convert(BaseViewHolder helper, VodInfo.VodSeries item) {
         TextView tvSeries = helper.getView(R.id.tvSeries);

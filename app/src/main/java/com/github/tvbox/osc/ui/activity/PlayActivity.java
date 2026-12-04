@@ -47,6 +47,12 @@ public class PlayActivity extends BaseActivity {
         return R.layout.activity_play_host;
     }
 
+    /** 点播页始终全屏沉浸，方向由播放器控制器切换，不参与竖屏浏览形态 */
+    @Override
+    protected boolean immersiveFullscreen() {
+        return true;
+    }
+
     @Override
     protected void init() {
         // takagen99 : Hide only when video playing

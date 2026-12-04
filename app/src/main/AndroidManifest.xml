@@ -14,6 +14,10 @@
     <uses-feature
         android:name="android.hardware.screen.landscape"
         android:required="false" />
+    <!-- 新增：声明竖屏非必需，保持手机、盒子、电视三端可安装 -->
+    <uses-feature
+        android:name="android.hardware.screen.portrait"
+        android:required="false" />
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -57,9 +61,9 @@
 
         <activity
             android:name=".ui.activity.HomeActivity"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="portrait"
             android:exported="true"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation" >
+            android:configChanges="keyboardHidden|keyboard|navigation" >
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -74,13 +78,14 @@
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation" />
         <activity
             android:name=".ui.activity.DetailActivity"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="portrait"
             android:supportsPictureInPicture="true"
             android:launchMode="singleTask"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation" />
+            android:configChanges="keyboardHidden|keyboard|navigation" />
         <activity
             android:name=".ui.activity.HistoryActivity"
-            android:screenOrientation="sensorLandscape" />
+            android:screenOrientation="portrait"
+            android:configChanges="keyboardHidden|keyboard|navigation" />
         <activity
             android:name=".ui.activity.LivePlayActivity"
             android:screenOrientation="sensorLandscape"
@@ -88,25 +93,30 @@
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation" />
         <activity
             android:name=".ui.activity.CollectActivity"
-            android:screenOrientation="sensorLandscape" />
+            android:screenOrientation="portrait"
+            android:configChanges="keyboardHidden|keyboard|navigation" />
         <activity
             android:name=".ui.activity.DriveActivity"
-            android:screenOrientation="sensorLandscape" />
+            android:screenOrientation="portrait"
+            android:configChanges="keyboardHidden|keyboard|navigation" />
         <activity
             android:name=".ui.activity.SearchActivity"
             android:windowSoftInputMode="stateHidden"
-            android:screenOrientation="sensorLandscape" />
+            android:screenOrientation="portrait"
+            android:configChanges="keyboardHidden|keyboard|navigation" />
         <activity
             android:name=".ui.activity.FastSearchActivity"
             android:windowSoftInputMode="stateHidden"
-            android:screenOrientation="sensorLandscape" 
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation" />
+            android:screenOrientation="portrait" 
+            android:configChanges="keyboardHidden|keyboard|navigation" />
         <activity
             android:name=".ui.activity.AppsActivity"
-            android:screenOrientation="sensorLandscape" />
+            android:screenOrientation="portrait"
+            android:configChanges="keyboardHidden|keyboard|navigation" />
         <activity
             android:name=".ui.activity.AboutActivity"
-            android:screenOrientation="sensorLandscape" />
+            android:screenOrientation="portrait"
+            android:configChanges="keyboardHidden|keyboard|navigation" />
             
         <service
             android:name=".server.PlayService"

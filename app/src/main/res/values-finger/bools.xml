@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 触屏设备（手机 / 平板）允许竖屏浏览形态 -->
+    <bool name="ui_allow_portrait">true</bool>
+</resources>

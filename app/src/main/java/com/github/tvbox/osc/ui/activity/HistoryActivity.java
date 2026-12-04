@@ -19,6 +19,7 @@ import com.github.tvbox.osc.util.FastClickCheckUtil;
 import com.github.tvbox.osc.util.HawkConfig;
 import com.owen.tvrecyclerview.widget.TvRecyclerView;
 import com.owen.tvrecyclerview.widget.V7GridLayoutManager;
+import com.github.tvbox.osc.util.UiAdapt;
 
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -78,7 +79,8 @@ public class HistoryActivity extends BaseActivity {
         tvClear.setOnFocusChangeListener(pillFocus);
         mGridView = findViewById(R.id.mGridView);
         mGridView.setHasFixedSize(true);
-        mGridView.setLayoutManager(new V7GridLayoutManager(this.mContext, isBaseOnWidth() ? 5 : 6));
+        mGridView.setLayoutManager(UiAdapt.gridLayoutManager(mContext,
+                UiAdapt.posterSpan(mContext, isBaseOnWidth() ? 5 : 6)));
         historyAdapter = new HistoryAdapter();
         mGridView.setAdapter(historyAdapter);
         historyAdapter.setEmptyView(EmptyState.create(mGridView, R.string.st_empty_history, R.string.st_empty_history_hint));

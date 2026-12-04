@@ -31,6 +31,8 @@ import androidx.annotation.RequiresApi;
 import androidx.fragment.app.FragmentContainerView;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.blankj.utilcode.util.ServiceUtils;
 import com.blankj.utilcode.util.ToastUtils;
@@ -76,6 +78,7 @@ import com.google.gson.JsonParser;
 import com.lzy.okgo.OkGo;
 import com.lzy.okgo.callback.AbsCallback;
 import com.lzy.okgo.model.Response;
+import com.github.tvbox.osc.util.UiAdapt;
 import com.orhanobut.hawk.Hawk;
 import com.owen.tvrecyclerview.widget.TvRecyclerView;
 import com.owen.tvrecyclerview.widget.V7GridLayoutManager;
@@ -148,6 +151,17 @@ public class DetailActivity extends BaseActivity {
     private View seriesFlagFocus = null;
     private HashMap<String, String> mCheckSources = null;
     private V7GridLayoutManager mGridViewLayoutMgr = null;
+    /** 竖屏触摸下选集用标准 GridLayoutManager（支持手指惯性滚动），横屏/电视仍用 V7 对齐滚动 */
+    private GridLayoutManager portraitGridMgr = null;
+
+    private void setEpisodeSpanCount(int span) {
+        if (portraitGridMgr != null) {
+            portraitGridMgr.setSpanCount(span);
+        } else if (mGridViewLayoutMgr != null) {
+            mGridViewLayoutMgr.setSpanCount(span);
+        }
+    }
+
     private String preFlag = "";
     private List<Runnable> pauseRunnable = null;
     private String searchTitle = "";
@@ -320,14 +334,19 @@ public class DetailActivity extends BaseActivity {
         mEmptyPlayList = findViewById(R.id.mEmptyPlaylist);
         mGridView = findViewById(R.id.mGridView);
         mGridView.setHasFixedSize(false);
-        mGridViewLayoutMgr = new V7GridLayoutManager(this.mContext, 6);
-        mGridView.setLayoutManager(mGridViewLayoutMgr);
+        if (UiAdapt.portraitTouch(this)) {
+            portraitGridMgr = new GridLayoutManager(this.mContext, 6);
+            mGridView.setLayoutManager(portraitGridMgr);
+        } else {
+            mGridViewLayoutMgr = new V7GridLayoutManager(this.mContext, 6);
+            mGridView.setLayoutManager(mGridViewLayoutMgr);
+        }
 //        mGridView.setLayoutManager(new V7GridLayoutManager(this.mContext, isBaseOnWidth() ? 6 : 7));
         seriesAdapter = new SeriesAdapter();
         mGridView.setAdapter(seriesAdapter);
         mGridViewFlag = findViewById(R.id.mGridViewFlag);
         mGridViewFlag.setHasFixedSize(true);
-        mGridViewFlag.setLayoutManager(new V7LinearLayoutManager(this.mContext, 0, false));
+        mGridViewFlag.setLayoutManager(UiAdapt.linearLayoutManager(mContext, RecyclerView.HORIZONTAL));
         seriesFlagAdapter = new SeriesFlagAdapter();
         mGridViewFlag.setAdapter(seriesFlagAdapter);
         if (showPreview) {
@@ -343,7 +362,7 @@ public class DetailActivity extends BaseActivity {
 
         mSeriesGroupView = findViewById(R.id.mSeriesGroupView);
         mSeriesGroupView.setHasFixedSize(true);
-        mSeriesGroupView.setLayoutManager(new V7LinearLayoutManager(this.mContext, 0, false));
+        mSeriesGroupView.setLayoutManager(UiAdapt.linearLayoutManager(mContext, RecyclerView.HORIZONTAL));
         seriesGroupAdapter = new SeriesGroupAdapter();
         mSeriesGroupView.setAdapter(seriesGroupAdapter);
 
@@ -565,6 +584,9 @@ public class DetailActivity extends BaseActivity {
             @Override
             public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
                 FastClickCheckUtil.check(view);
+                if (view != null && view.isInTouchMode()) {
+                    view.clearFocus(); // 触摸点选后不留描边
+                }
                 if (vodInfo != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
                     boolean reload = false;
                     if (vodInfo.getplayIndex() != GroupIndex * GroupCount + position) {
@@ -724,7 +746,7 @@ public class DetailActivity extends BaseActivity {
             int offset = screenWidth / w;
             if (offset <= 2) offset = 2;
             if (offset > 6) offset = 6;
-            mGridViewLayoutMgr.setSpanCount(offset);
+            setEpisodeSpanCount(offset);
 
             List<VodSeriesGroup> seriesGroupList = getSeriesGroupList();
             seriesGroupList.get(vodInfo.playGroup).selected = true;

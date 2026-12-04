@@ -46,6 +46,14 @@ public class HomePageAdapter extends FragmentPagerAdapter {
 
     @Override
     public int getItemPosition(Object object) {
+        // 采集站返回后只是追加扩展分类，复用实例仍在列表中：返回其当前索引，
+        // 让 notifyDataSetChanged 保留这些已加载的页（尤其首页海报墙），只新建缺失页。
+        if (list != null) {
+            int index = list.indexOf(object);
+            if (index >= 0) {
+                return index;
+            }
+        }
         return POSITION_NONE;
     }
 
