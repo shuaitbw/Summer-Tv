@@ -1,9 +1,12 @@
 package com.github.tvbox.osc.ui.activity;
 
 import android.app.Activity;
+import android.app.UiModeManager;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
@@ -96,6 +99,8 @@ import me.jessyan.autosize.utils.AutoSizeUtils;
  * @description:
  */
 public class SearchActivity extends BaseActivity {
+    private LinearLayout searchRoot;
+    private LinearLayout searchLeftPanel;
     private LinearLayout llLayout;
     private TvRecyclerView mGridView;
     private TvRecyclerView mGridViewWord;
@@ -147,11 +152,89 @@ public class SearchActivity extends BaseActivity {
             enableKeyboard(SearchActivity.this);
             getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         } else {
+            // 电视/横屏：沿用上游按设备类型决定方向（TV 传感器横屏），并禁用系统输入法
+            applyPreferredOrientation();
             disableKeyboard(SearchActivity.this);
         }
         initView();
         initViewModel();
         initData();
+    }
+
+    private boolean isTelevisionDevice() {
+        UiModeManager uiModeManager = (UiModeManager) getSystemService(Context.UI_MODE_SERVICE);
+        return uiModeManager != null
+                && uiModeManager.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION;
+    }
+
+    private void applyPreferredOrientation() {
+        if (isTelevisionDevice()) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        } else {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        }
+    }
+
+    private void applyOrientationLayout() {
+        if (searchRoot == null || searchLeftPanel == null || llLayout == null) {
+            return;
+        }
+        // LoadSir 会用 LoadLayout(FrameLayout) 包裹 llLayout，需取直接挂在 searchRoot 下的容器调整 LayoutParams
+        View rightContainer = llLayout;
+        while (rightContainer.getParent() instanceof View && rightContainer.getParent() != searchRoot) {
+            rightContainer = (View) rightContainer.getParent();
+        }
+        ViewGroup.LayoutParams leftRaw = searchLeftPanel.getLayoutParams();
+        ViewGroup.LayoutParams rightRaw = rightContainer.getLayoutParams();
+        if (!(leftRaw instanceof LinearLayout.LayoutParams) || !(rightRaw instanceof LinearLayout.LayoutParams)) {
+            return;
+        }
+        boolean portrait = getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
+        searchRoot.setOrientation(portrait ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams leftLp = (LinearLayout.LayoutParams) leftRaw;
+        LinearLayout.LayoutParams rightLp = (LinearLayout.LayoutParams) rightRaw;
+        if (portrait) {
+            leftLp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            leftLp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            rightLp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            rightLp.height = 0;
+            rightLp.weight = 1f;
+            rightLp.setMarginStart(0);
+            rightLp.leftMargin = 0;
+            rightLp.topMargin = getResources().getDimensionPixelSize(R.dimen.vs_15);
+            if (keyboard != null) {
+                keyboard.setVisibility(View.GONE);
+            }
+            if (llWord != null) {
+                llWord.setVisibility(View.GONE);
+            }
+            enableKeyboard(SearchActivity.this);
+        } else {
+            leftLp.width = getResources().getDimensionPixelSize(R.dimen.vs_420);
+            leftLp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            rightLp.width = 0;
+            rightLp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            rightLp.weight = 1f;
+            int margin = getResources().getDimensionPixelSize(R.dimen.vs_25);
+            rightLp.setMarginStart(margin);
+            rightLp.leftMargin = margin;
+            rightLp.topMargin = 0;
+            View remoteRootView = findViewById(R.id.remoteRoot);
+            if (keyboard != null && (remoteRootView == null || remoteRootView.getVisibility() != View.VISIBLE)) {
+                keyboard.setVisibility(View.VISIBLE);
+            }
+            if (llWord != null && (mGridView == null || mGridView.getVisibility() != View.VISIBLE)) {
+                llWord.setVisibility(View.VISIBLE);
+            }
+        }
+        searchLeftPanel.setLayoutParams(leftLp);
+        rightContainer.setLayoutParams(rightLp);
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applyOrientationLayout();
     }
 
     /*
@@ -211,6 +294,8 @@ public class SearchActivity extends BaseActivity {
 
     private void initView() {
         EventBus.getDefault().register(this);
+        searchRoot = findViewById(R.id.searchRoot);
+        searchLeftPanel = findViewById(R.id.searchLeftPanel);
         llLayout = findViewById(R.id.llLayout);
         llWord = findViewById(R.id.llWord);
         etSearch = findViewById(R.id.etSearch);
@@ -636,6 +721,7 @@ public class SearchActivity extends BaseActivity {
                 }
             }
         });
+        applyOrientationLayout();
     }
 
     private void initViewModel() {

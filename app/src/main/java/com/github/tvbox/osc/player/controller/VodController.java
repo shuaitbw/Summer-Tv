@@ -1457,6 +1457,7 @@ public class VodController extends BaseController {
     void setPlaySpeed(float value) {
         try {
             mPlayerConfig.put("sp", value);
+            Hawk.put(HawkConfig.PLAY_SPEED, value);
             updatePlayerCfgView();
             listener.updatePlayerCfg();
             mControlWrapper.setSpeed(value);
