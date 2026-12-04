@@ -18,6 +18,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -442,18 +443,7 @@ public class SearchActivity extends BaseActivity {
             @Override
             public void onClick(View v) {
                 FastClickCheckUtil.check(v);
-                if (!TextUtils.isEmpty(keyword)) {
-                    if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, false)) {
-                        Bundle bundle = new Bundle();
-                        bundle.putString("title", keyword);
-                        refreshSearchHistory(keyword);
-                        jumpActivity(FastSearchActivity.class, bundle);
-                    } else {
-                        search(keyword);
-                    }
-                } else {
-                    Toast.makeText(mContext, getString(R.string.search_input), Toast.LENGTH_SHORT).show();
-                }
+                performSearch();
             }
         });
         tvClear.setOnClickListener(new View.OnClickListener() {
@@ -488,11 +478,16 @@ public class SearchActivity extends BaseActivity {
                 }
             }
         });
-        etSearch.setOnKeyListener(new View.OnKeyListener() {
+        // 软键盘「搜索」键 / 回车：直接触发搜索，无需再点搜索按钮
+        etSearch.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             @Override
-            public boolean onKey(View v, int keyCode, KeyEvent event) {
-                if (keyCode == KeyEvent.KEYCODE_ENTER) {
-                    hideSystemKeyBoard();
+            public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
+                if (actionId == EditorInfo.IME_ACTION_SEARCH
+                        || actionId == EditorInfo.IME_ACTION_DONE
+                        || actionId == EditorInfo.IME_ACTION_GO
+                        || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
+                    performSearch();
+                    return true;
                 }
                 return false;
             }
@@ -509,6 +504,11 @@ public class SearchActivity extends BaseActivity {
         etSearch.setOnKeyListener(new View.OnKeyListener() {
             @Override
             public boolean onKey(View view, int keyCode, KeyEvent keyEvent) {
+                // 物理回车（遥控器/外接键盘）：直接搜索
+                if (keyCode == KeyEvent.KEYCODE_ENTER && keyEvent.getAction() == KeyEvent.ACTION_DOWN) {
+                    performSearch();
+                    return true;
+                }
                 if (isKeyboardHidden()) {
                     if (keyEvent.getAction() == KeyEvent.ACTION_DOWN) {
                         if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER) {
@@ -911,6 +911,31 @@ public class SearchActivity extends BaseActivity {
             showEmpty();
         }
         updateSearchFilterHeader(streamFilter.getPlayableCount(), streamFilter.getTotalCount(), streamFilter.isProbing());
+    }
+
+    private long lastSearchTriggerAt;
+
+    /** 统一的搜索入口：搜索按钮、软键盘搜索键、物理回车都走这里 */
+    private void performSearch() {
+        long now = SystemClock.elapsedRealtime();
+        // 软键盘搜索键与物理回车可能同时回调，做个短防抖避免重复搜索
+        if (now - lastSearchTriggerAt < 400) {
+            return;
+        }
+        lastSearchTriggerAt = now;
+        hideSystemKeyBoard();
+        if (TextUtils.isEmpty(keyword)) {
+            Toast.makeText(mContext, getString(R.string.search_input), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (Hawk.get(HawkConfig.FAST_SEARCH_MODE, false)) {
+            Bundle bundle = new Bundle();
+            bundle.putString("title", keyword);
+            refreshSearchHistory(keyword);
+            jumpActivity(FastSearchActivity.class, bundle);
+        } else {
+            search(keyword);
+        }
     }
 
     private void search(String title) {

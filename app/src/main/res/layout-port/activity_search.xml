@@ -53,7 +53,7 @@
                 android:layout_weight="1"
                 android:background="@drawable/input_search"
                 android:hint="@string/act_search_txt"
-                android:imeOptions="actionDone"
+                android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:maxLines="1"
                 android:paddingLeft="@dimen/vs_12"
