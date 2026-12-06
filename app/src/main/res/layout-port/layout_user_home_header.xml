@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 首页 Hero 竖屏形态（手机）：字号整体收紧、海报贴到右边缘，
+     让片名、元信息与简介在窄画布下显示更多内容。高度由 UserFragment 设为 wrap_content。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/heroRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:focusable="false">
+
+    <LinearLayout
+        android:id="@+id/heroBlock"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:focusable="false"
+        android:gravity="top"
+        android:orientation="horizontal"
+        android:paddingLeft="@dimen/st_page_gutter"
+        android:paddingTop="@dimen/st_top_bar_offset"
+        android:paddingRight="0dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            android:paddingRight="@dimen/vs_14">
+
+            <TextView
+                android:id="@+id/heroEyebrow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.08"
+                android:singleLine="true"
+                android:textColor="?attr/color_theme"
+                android:textSize="@dimen/st_text_caption"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/heroTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/vs_6"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textAppearance="@style/TextAppearance.Summer.Display"
+                android:textSize="@dimen/st_text_title" />
+
+            <TextView
+                android:id="@+id/heroMeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/vs_6"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textAppearance="@style/TextAppearance.Summer.Label"
+                android:textColor="@color/st_text_primary"
+                android:textSize="@dimen/st_text_caption" />
+
+            <TextView
+                android:id="@+id/heroIntro"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/vs_10"
+                android:ellipsize="end"
+                android:lineSpacingMultiplier="1.25"
+                android:maxLines="4"
+                android:textAppearance="@style/TextAppearance.Summer.Body"
+                android:textSize="@dimen/st_text_caption"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/heroActions"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/vs_15"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/heroPlay"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/st_button_height_compact"
+                    android:background="@drawable/st_button_pill_primary"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:minWidth="@dimen/vs_120"
+                    android:nextFocusUp="@id/mGridViewCategory"
+                    android:paddingLeft="@dimen/st_button_padding_h"
+                    android:paddingRight="@dimen/st_button_padding_h"
+                    android:singleLine="true"
+                    android:text="@string/hm_hero_play"
+                    android:textColor="@color/st_button_primary_text"
+                    android:textSize="@dimen/st_text_body"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <com.github.tvbox.osc.ui.tv.widget.RoundClipFrameLayout
+            android:id="@+id/heroPosterFrame"
+            android:layout_width="@dimen/st_hero_poster_width"
+            android:layout_height="@dimen/st_hero_poster_height"
+            android:background="@drawable/st_card_frame_bg"
+            android:focusable="false">
+
+            <ImageView
+                android:id="@+id/heroPoster"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop" />
+        </com.github.tvbox.osc.ui.tv.widget.RoundClipFrameLayout>
+    </LinearLayout>
+</FrameLayout>

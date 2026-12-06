@@ -18,6 +18,7 @@ import com.github.tvbox.osc.ui.adapter.ApiHistoryDialogAdapter;
 import com.github.tvbox.osc.ui.tv.QRCodeGen;
 import com.github.tvbox.osc.util.DefaultConfig;
 import com.github.tvbox.osc.util.HawkConfig;
+import com.github.tvbox.osc.util.UiAdapt;
 import com.hjq.permissions.OnPermissionCallback;
 import com.hjq.permissions.XXPermissions;
 import com.orhanobut.hawk.Hawk;
@@ -245,7 +246,10 @@ public class ApiDialog extends BaseDialog {
     private void refreshQRCode() {
         String address = ControlManager.get().getAddress(false);
         tvAddress.setText(String.format("手机/电脑扫描上方二维码或者直接浏览器访问地址\n%s", address));
-        ivQRCode.setImageBitmap(QRCodeGen.generateBitmap(address, AutoSizeUtils.mm2px(getContext(), 300), AutoSizeUtils.mm2px(getContext(), 300)));
+        // 竖屏弹窗二维码按 layout-port 的尺寸生成，避免 300mm 图被缩放糊掉
+        int sizeMm = UiAdapt.portraitTouch(getContext()) ? 225 : 300;
+        int sizePx = AutoSizeUtils.mm2px(getContext(), sizeMm);
+        ivQRCode.setImageBitmap(QRCodeGen.generateBitmap(address, sizePx, sizePx));
     }
 
     public void setOnListener(OnListener listener) {
