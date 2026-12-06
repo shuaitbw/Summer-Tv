@@ -425,7 +425,12 @@ public class HomeActivity extends BaseActivity {
             }
         });
         setLoadSir(this.contentLayout);
-        //mHandler.postDelayed(mFindFocus, 250);
+        // 顶栏核心豆瓣分类与采集站解耦，冷启动立刻渲染，不再等待配置与首源回调
+        if (sortAdapter.getData().isEmpty()) {
+            sortAdapter.setNewData(buildHomeCategories(new ArrayList<>()));
+            initViewPager(null);
+            showSuccess();
+        }
     }
     //站点切换
     public static void homeRecf() {

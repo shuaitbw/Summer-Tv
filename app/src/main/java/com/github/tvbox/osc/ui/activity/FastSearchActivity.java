@@ -29,6 +29,8 @@ import com.github.tvbox.osc.ui.adapter.FastListAdapter;
 import com.github.tvbox.osc.ui.adapter.FastSearchAdapter;
 import com.github.tvbox.osc.ui.adapter.SearchWordAdapter;
 import com.github.tvbox.osc.util.SearchKeywords;
+import com.github.tvbox.osc.util.ContentSafetyFilter;
+import com.github.tvbox.osc.util.EpisodeMatcher;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
 import com.github.tvbox.osc.util.PlayableStreamFilter;
 import com.github.tvbox.osc.util.SearchHelper;
@@ -189,7 +191,7 @@ public class FastSearchActivity extends BaseActivity {
                 List<Movie.Video> single = new ArrayList<>(1);
                 single.add(video);
                 addWordAdapterIfNeed(video.sourceKey);
-                if (SearchResultMerger.merge(searchAdapter, mGridView, single, searchTitle, siteElapsed)) {
+                if (SearchResultMerger.merge(searchAdapter, mGridView, single, searchTitle, siteElapsed, streamFilter)) {
                     showSuccess();
                     if (!isFilterMode) mGridView.setVisibility(View.VISIBLE);
                 }
@@ -279,55 +281,31 @@ public class FastSearchActivity extends BaseActivity {
 
             @Override
             public void onItemClick(TvRecyclerView parent, View itemView, int position) {
-
+                openFastResultAt(searchAdapter, itemView, position);
             }
         });
         // mGridView.setHasFixedSize(true);
         mGridView.setLayoutManager(UiAdapt.gridLayoutManager(mContext, UiAdapt.posterSpan(mContext, 5)));
 
         searchAdapter = new FastSearchAdapter();
+        searchAdapter.setQualityLabelProvider(video -> streamFilter == null ? "" : streamFilter.getQualityLabel(video));
         mGridView.setAdapter(searchAdapter);
 
         searchAdapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
             @Override
             public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
-                FastClickCheckUtil.check(view);
-                Movie.Video video = searchAdapter.getData().get(position);
-                if (video != null) {
-                    try {
-                        if (searchExecutorService != null) {
-                            pauseRunnable = searchExecutorService.shutdownNow();
-                            searchExecutorService = null;
-                            JsLoader.stopAll();
-                        }
-                    } catch (Throwable th) {
-                        th.printStackTrace();
-                    }
-                    openDetail(video);
-                }
+                openFastResultAt(searchAdapter, view, position);
             }
         });
 
         mGridViewFilter.setLayoutManager(UiAdapt.gridLayoutManager(mContext, UiAdapt.posterSpan(mContext, 5)));
         searchAdapterFilter = new FastSearchAdapter();
+        searchAdapterFilter.setQualityLabelProvider(video -> streamFilter == null ? "" : streamFilter.getQualityLabel(video));
         mGridViewFilter.setAdapter(searchAdapterFilter);
         searchAdapterFilter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
             @Override
             public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
-                FastClickCheckUtil.check(view);
-                Movie.Video video = searchAdapterFilter.getData().get(position);
-                if (video != null) {
-                    try {
-                        if (searchExecutorService != null) {
-                            pauseRunnable = searchExecutorService.shutdownNow();
-                            searchExecutorService = null;
-                            JsLoader.stopAll();
-                        }
-                    } catch (Throwable th) {
-                        th.printStackTrace();
-                    }
-                    openDetail(video);
-                }
+                openFastResultAt(searchAdapterFilter, view, position);
             }
         });
 
@@ -421,13 +399,36 @@ public class FastSearchActivity extends BaseActivity {
         }
     }
 
+    private long lastResultOpenAt = 0L;
+
+    private void openFastResultAt(FastSearchAdapter adapter, View view, int position) {
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastResultOpenAt < 450L) return;
+        if (adapter == null || position < 0 || position >= adapter.getData().size()) return;
+        Movie.Video video = adapter.getData().get(position);
+        if (video == null) return;
+        lastResultOpenAt = now;
+        if (view != null) FastClickCheckUtil.check(view);
+        try {
+            if (searchExecutorService != null) {
+                pauseRunnable = searchExecutorService.shutdownNow();
+                searchExecutorService = null;
+                JsLoader.stopAll();
+            }
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+        openDetail(video);
+    }
+
     private void rebuildDisplayedList() {
         if (streamFilter == null) return;
         List<Movie.Video> source = streamFilter.isPlayableOnly()
                 ? streamFilter.getVerifiedItems()
                 : streamFilter.getAllItems();
-        List<Movie.Video> ranked = SourceRanker.rank(source, SearchResultMerger.VIDEO_KEYS,
-                searchTitle, SiteQualityStore.quality(), siteElapsed);
+        List<Movie.Video> ranked = SearchResultMerger.rankWithQuality(source,
+                searchTitle, SiteQualityStore.quality(), siteElapsed,
+                streamFilter.isPlayableOnly() ? streamFilter : null);
         searchAdapter.setNewData(ranked);
         if (!ranked.isEmpty()) {
             showSuccess();
@@ -524,20 +525,23 @@ public class FastSearchActivity extends BaseActivity {
             }
             siteKey.add(bean.getKey());
             this.spNames.put(bean.getName(), bean.getKey());
-            allRunCount.incrementAndGet();
         }
+        List<String> queries = EpisodeMatcher.buildSearchQueries(searchTitle);
+        if (queries.isEmpty()) queries.add(searchTitle);
+        allRunCount.set(siteKey.size() * queries.size());
+        for (final String q : queries) {
+            for (final String key : siteKey) {
+                searchExecutorService.execute(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            sourceViewModel.getSearch(key, q);
+                        } catch (Exception e) {
 
-        for (String key : siteKey) {
-            searchExecutorService.execute(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        sourceViewModel.getSearch(key, searchTitle);
-                    } catch (Exception e) {
-
+                        }
                     }
-                }
-            });
+                });
+            }
         }
     }
 
@@ -570,6 +574,9 @@ public class FastSearchActivity extends BaseActivity {
         if (absXml != null && absXml.movie != null && absXml.movie.videoList != null && absXml.movie.videoList.size() > 0) {
             long elapsed = SystemClock.elapsedRealtime() - searchStartAt;
             for (Movie.Video video : absXml.movie.videoList) {
+                if (video == null) continue;
+                if (ContentSafetyFilter.isBlockedRecord(video.sourceKey, video.type, video.name)) continue;
+                if (!EpisodeMatcher.isRelevantSearchResult(searchTitle, video.name)) continue;
                 if (video.sourceKey != null && !siteElapsed.containsKey(video.sourceKey)) {
                     siteElapsed.put(video.sourceKey, elapsed);
                 }
